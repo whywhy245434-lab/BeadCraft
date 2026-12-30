@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BeadCraft · 拼豆侠 — 照片转 MARD / Perler 拼豆图纸生成器</title>
+  <meta name="description" content="100% 浏览器本地运行的拼豆图纸生成器，支持 MARD 48色与 Perler 36色 CIELAB 精准配豆、像素手绘微调、采购清单 BOM 与高清 A4 打印 PDF 导出。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='12' height='12' rx='4' fill='%23E11D48'/%3E%3Ccircle cx='8' cy='8' r='2.6' fill='%23FAF9F6'/%3E%3Crect x='18' y='2' width='12' height='12' rx='4' fill='%23F7C631'/%3E%3Ccircle cx='24' cy='8' r='2.6' fill='%23FAF9F6'/%3E%3Crect x='2' y='18' width='12' height='12' rx='4' fill='%234F46E5'/%3E%3Ccircle cx='8' cy='24' r='2.6' fill='%23FAF9F6'/%3E%3Crect x='18' y='18' width='12' height='12' rx='4' fill='%232EA8CC'/%3E%3Ccircle cx='24' cy='24' r='2.6' fill='%23FAF9F6'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+          <rect x="2" y="2" width="12" height="12" rx="4" fill="#E11D48" />
+          <circle cx="8" cy="8" r="2.6" fill="#FAF9F6" />
+          <rect x="18" y="2" width="12" height="12" rx="4" fill="#F7C631" />
+          <circle cx="24" cy="8" r="2.6" fill="#FAF9F6" />
+          <rect x="2" y="18" width="12" height="12" rx="4" fill="#4F46E5" />
+          <circle cx="8" cy="24" r="2.6" fill="#FAF9F6" />
+          <rect x="18" y="18" width="12" height="12" rx="4" fill="#2EA8CC" />
+          <circle cx="24" cy="24" r="2.6" fill="#FAF9F6" />
+        </svg>
+        <div class="brand-text">
+          <span class="brand-title">BeadCraft <span class="brand-zh">拼豆侠</span></span>
+          <span class="brand-sub">CIELAB 精准配豆 · 离线图纸工坊</span>
+        </div>
+      </div>
+      <span class="privacy-badge" title="所有图像处理均在您的浏览器本地完成，不会上传任何照片">
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M10 1a4.5 4.5 0 00-4.5 4.5V9H5a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-6a2 2 0 00-2-2h-.5V5.5A4.5 4.5 0 0010 1zm3 8V5.5a3 3 0 10-6 0V9h6z" clip-rule="evenodd" />
+        </svg>
+        100% 本地处理 · 零上传
+      </span>
+    </div>
+
+    <div class="topbar-right">
+      <div class="sample-pills" role="group" aria-label="内置示例">
+        <button id="btnSampleShiba" class="pill-btn active" type="button">🐕 柴犬示例</button>
+        <button id="btnSampleCat" class="pill-btn" type="button">🐱 三花猫示例</button>
+      </div>
+      <button id="btnUploadTop" class="btn btn-primary" type="button">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true">
+          <path d="M9.25 13.25a.75.75 0 001.5 0V4.636l2.955 3.129a.75.75 0 001.09-1.03l-4.25-4.5a.75.75 0 00-1.09 0l-4.25 4.5a.75.75 0 101.09 1.03L9.25 4.636v8.614z" />
+          <path d="M3.5 12.75a.75.75 0 00-1.5 0v2.5A2.75 2.75 0 004.75 18h10.5A2.75 2.75 0 0018 15.25v-2.5a.75.75 0 00-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5z" />
+        </svg>
+        上传照片
+      </button>
+      <input id="fileInput" type="file" accept="image/*" hidden />
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Sidebar: Controls -->
+    <aside class="panel panel-left">
+      <!-- Original Photo Card -->
+      <section class="card">
+        <div class="card-header">
+          <h2>原始照片</h2>
+          <span id="sourceLabel" class="tag">内置柴犬</span>
+        </div>
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="点击或拖拽图片到此上传">
+          <canvas id="previewCanvas" class="preview-thumb" width="180" height="180"></canvas>
+          <div class="dropzone-hint">
+            <span class="dropzone-title">点击更换或拖拽照片</span>
+            <span class="dropzone-sub">支持 JPG / PNG / WebP</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Palette & Grid Size -->
+      <section class="card">
+        <div class="card-header">
+          <h2>色卡与尺寸</h2>
+        </div>
+
+        <div class="field">
+          <label class="field-label">拼豆色卡品牌</label>
+          <div class="segmented" role="radiogroup" aria-label="拼豆色卡">
+            <button id="palMard" class="seg-btn active" type="button" data-palette="mard48">MARD 48色</button>
+            <button id="palPerler" class="seg-btn" type="button" data-palette="perler36">Perler 36色</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label">图纸尺寸（宽×高豆数）</label>
+          <div class="preset-grid">
+            <button class="preset-btn active" type="button" data-preset="29">
+              <strong>29×29</strong>
+              <span>标准1板</span>
+            </button>
+            <button class="preset-btn" type="button" data-preset="50">
+              <strong>50×50</strong>
+              <span>精细大图</span>
+            </button>
+            <button class="preset-btn" type="button" data-preset="58">
+              <strong>58×58</strong>
+              <span>2×2四板</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="widthSlider" class="field-label">自定义宽度</label>
+            <span id="widthValue" class="value-badge">29 豆</span>
+          </div>
+          <input id="widthSlider" class="slider" type="range" min="16" max="80" value="29" />
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="maxColorsSlider" class="field-label">颜色合并上限（降杂色）</label>
+            <span id="maxColorsValue" class="value-badge badge-indigo">16 色</span>
+          </div>
+          <input id="maxColorsSlider" class="slider slider-indigo" type="range" min="8" max="36" value="16" />
+          <p class="field-help">自动将 1–2 颗零星杂色合并至最相近主色，省钱好拼。</p>
+        </div>
+      </section>
+
+      <!-- Display & Background Toggles -->
+      <section class="card">
+        <div class="card-header">
+          <h2>显示与辅助选项</h2>
+        </div>
+
+        <label class="toggle-row">
+          <span>智能去背景（保留透明）</span>
+          <input id="toggleRemoveBg" type="checkbox" />
+          <span class="switch"></span>
+        </label>
+
+        <label class="toggle-row">
+          <span>显示豆粒色号文字</span>
+          <input id="toggleShowCodes" type="checkbox" checked />
+          <span class="switch"></span>
+        </label>
+
+        <label class="toggle-row">
+          <span>显示 29×29 拼板辅助线</span>
+          <input id="toggleBoardLines" type="checkbox" checked />
+          <span class="switch"></span>
+        </label>
+      </section>
+    </aside>
+
+    <!-- Center Stage: Interactive Bead Blueprint Canvas -->
+    <section class="stage">
+      <div class="stage-toolbar">
+        <div class="tool-group" role="group" aria-label="绘图工具">
+          <button id="toolPaint" class="tool-btn active" type="button" title="画笔涂色（点击或拖动）">
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor"><path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z" /></svg>
+            画笔
+          </button>
+          <button id="toolErase" class="tool-btn" type="button" title="橡皮擦除背景豆">
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor"><path fill-rule="evenodd" d="M8.75 3.75a2.5 2.5 0 00-3.536 0l-2.964 2.964a2.5 2.5 0 000 3.536l4.5 4.5a2.5 2.5 0 001.768.732h7.732a.75.75 0 000-1.5h-4.94l5.44-5.44a2.5 2.5 0 000-3.536l-3.5-3.5a2.5 2.5 0 00-3.536 0L8.75 3.75z" clip-rule="evenodd" /></svg>
+            橡皮
+          </button>
+          <button id="toolPick" class="tool-btn" type="button" title="吸管取色">
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" /></svg>
+            吸管
+          </button>
+        </div>
+
+        <div class="active-color-wrap">
+          <button id="btnColorPicker" class="color-picker-btn" type="button" title="点击选择色卡颜色">
+            <span id="activeSwatch" class="swatch-dot"></span>
+            <span id="activeColorLabel">H01 纯白</span>
+            <svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" /></svg>
+          </button>
+          <div id="palettePopover" class="palette-popover hidden" role="dialog" aria-label="色卡选色">
+            <div class="popover-head">
+              <span>选择画笔色号</span>
+              <button id="btnClosePopover" type="button" class="icon-close" aria-label="关闭">×</button>
+            </div>
+            <div id="paletteGrid" class="palette-swatch-grid"></div>
+          </div>
+        </div>
+
+        <div class="tool-group">
+          <button id="btnUndo" class="tool-btn" type="button" disabled title="撤销上一步手绘 (Ctrl+Z)">
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor"><path fill-rule="evenodd" d="M7.793 2.232a.75.75 0 01-.025 1.06L3.622 7.25h10.003a5.375 5.375 0 010 10.75H10.75a.75.75 0 010-1.5h2.875a3.875 3.875 0 000-7.75H3.622l4.146 3.957a.75.75 0 01-1.036 1.085l-5.5-5.25a.75.75 0 010-1.085l5.5-5.25a.75.75 0 011.06.025z" clip-rule="evenodd" /></svg>
+            撤销 <span id="undoCount"></span>
+          </button>
+          <button id="btnResetEdits" class="tool-btn" type="button" title="恢复自动生成的图纸">重置</button>
+        </div>
+
+        <div class="zoom-group">
+          <button id="btnZoomOut" class="zoom-btn" type="button" aria-label="缩小">−</button>
+          <span id="zoomLabel" class="zoom-label">100%</span>
+          <button id="btnZoomIn" class="zoom-btn" type="button" aria-label="放大">+</button>
+          <button id="btnZoomFit" class="zoom-btn zoom-fit" type="button">适配</button>
+        </div>
+      </div>
+
+      <div id="canvasViewport" class="canvas-viewport">
+        <canvas id="beadCanvas" class="bead-canvas"></canvas>
+      </div>
+
+      <div class="stage-statusbar">
+        <span id="hoverInfo">点击或拖动豆格即可涂色微调 · 右键快速擦除</span>
+        <span id="gridMetaInfo">29 × 29 · MARD 48色</span>
+      </div>
+    </section>
+
+    <!-- Right Sidebar: BOM & Export -->
+    <aside class="panel panel-right">
+      <section class="card stats-card">
+        <div class="stat-box">
+          <span class="stat-label">总豆数</span>
+          <strong id="statTotalBeads" class="stat-val">841</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">用色数</span>
+          <strong id="statColors" class="stat-val stat-indigo">12</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">标准拼板</span>
+          <strong id="statBoards" class="stat-val">1×1</strong>
+        </div>
+      </section>
+
+      <section class="card bom-card">
+        <div class="card-header">
+          <h2>拼豆色号采购清单 (BOM)</h2>
+          <button id="btnCopyBom" class="btn-link" type="button">复制清单</button>
+        </div>
+        <p class="bom-tip">点击任意色号即可设为当前画笔颜色</p>
+        <ul id="bomList" class="bom-list"></ul>
+      </section>
+
+      <section class="card export-card">
+        <button id="btnExportPng" class="btn btn-primary btn-block" type="button">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor"><path d="M10.75 2.75a.75.75 0 00-1.5 0v8.614L6.295 8.235a.75.75 0 10-1.09 1.03l4.25 4.5a.75.75 0 001.09 0l4.25-4.5a.75.75 0 00-1.09-1.03l-2.955 3.129V2.75z" /><path d="M3.5 12.75a.75.75 0 00-1.5 0v2.5A2.75 2.75 0 004.75 18h10.5A2.75 2.75 0 0018 15.25v-2.5a.75.75 0 00-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5z" /></svg>
+          导出高清带色号图纸 PNG
+        </button>
+        <button id="btnExportPdf" class="btn btn-indigo btn-block" type="button">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor"><path fill-rule="evenodd" d="M4.5 2A1.5 1.5 0 003 3.5v13A1.5 1.5 0 004.5 18h11a1.5 1.5 0 001.5-1.5V7.621a1.5 1.5 0 00-.44-1.06l-4.12-4.122A1.5 1.5 0 0011.378 2H4.5zm2.25 8.5a.75.75 0 000 1.5h6.5a.75.75 0 000-1.5h-6.5zm0 3a.75.75 0 000 1.5h6.5a.75.75 0 000-1.5h-6.5z" clip-rule="evenodd" /></svg>
+          导出 A4 打印 PDF
+        </button>
+      </section>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="palette.js"></script>
+  <script src="bead_engine.js"></script>
+  <script src="sample_pet.js"></script>
+  <script src="pdf_export.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
